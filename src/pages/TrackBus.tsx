@@ -4,7 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, MapPin, Clock, Navigation, Bus, Wifi, WifiOff, AlertCircle } from 'lucide-react';
+import { Search, MapPin, Clock, Navigation, Bus, Wifi, WifiOff, AlertCircle, Heart, Bell } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import InteractiveMap from '@/components/InteractiveMap';
 
 // Dynamic data generation
 const busRoutes = [
@@ -23,9 +25,15 @@ const busStops = [
 const generateRandomBuses = () => {
   const busCount = Math.floor(Math.random() * 3) + 4; // 4-6 buses
   const buses = [];
+  const usedBusNumbers = new Set(); // Prevent duplicate bus IDs
   
   for (let i = 0; i < busCount; i++) {
-    const busNumber = Math.floor(Math.random() * 900) + 100;
+    let busNumber;
+    do {
+      busNumber = Math.floor(Math.random() * 900) + 100;
+    } while (usedBusNumbers.has(busNumber));
+    usedBusNumbers.add(busNumber);
+    
     const route = busRoutes[Math.floor(Math.random() * busRoutes.length)];
     const currentStop = busStops[Math.floor(Math.random() * busStops.length)];
     const nextStop = busStops[Math.floor(Math.random() * busStops.length)];
@@ -62,11 +70,95 @@ const TrackBus = () => {
   const [selectedBus, setSelectedBus] = useState<string | null>(null);
   const [activeView, setActiveView] = useState('list');
   const [buses, setBuses] = useState(generateRandomBuses());
+  const [isLiveMode, setIsLiveMode] = useState(true);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [favoriteRoutes, setFavoriteRoutes] = useState<Set<string>>(new Set());
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
 
-  // Generate new bus data on component mount and when user refreshes
+  // Live tracking - update buses every 10 seconds
+  useEffect(() => {
+    if (!isLiveMode) return;
+    
+    const interval = setInterval(() => {
+      setBuses(currentBuses => 
+        currentBuses.map(bus => {
+          if (bus.status === 'offline') return bus;
+          
+          // Simulate real-time updates
+          const newEta = bus.eta ? Math.max(1, bus.eta - 1) : null;
+          const newCoordinates = bus.coordinates ? {
+            lat: bus.coordinates.lat + (Math.random() - 0.5) * 0.0005,
+            lng: bus.coordinates.lng + (Math.random() - 0.5) * 0.0005
+          } : null;
+          
+          return {
+            ...bus,
+            eta: newEta,
+            coordinates: newCoordinates
+          };
+        })
+      );
+      setRefreshCount(prev => prev + 1);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [isLiveMode]);
+
+  // Generate new bus data on component mount
   useEffect(() => {
     setBuses(generateRandomBuses());
   }, []);
+
+  const handleFindNearestStop = () => {
+    toast({
+      title: "Finding Nearest Stop",
+      description: "Using your location to find the closest bus stop...",
+    });
+    // Simulate finding nearest stop
+    setTimeout(() => {
+      toast({
+        title: "Nearest Stop Found!",
+        description: "Central Station - 200m away",
+      });
+    }, 2000);
+  };
+
+  const handleSetETAAlert = () => {
+    setAlertsEnabled(!alertsEnabled);
+    toast({
+      title: alertsEnabled ? "ETA Alerts Disabled" : "ETA Alerts Enabled",
+      description: alertsEnabled 
+        ? "You will no longer receive arrival notifications" 
+        : "You'll be notified when your bus is 5 minutes away",
+    });
+  };
+
+  const handleToggleFavorite = (route: string) => {
+    const newFavorites = new Set(favoriteRoutes);
+    if (newFavorites.has(route)) {
+      newFavorites.delete(route);
+      toast({
+        title: "Removed from Favorites",
+        description: `${route} removed from your favorite routes`,
+      });
+    } else {
+      newFavorites.add(route);
+      toast({
+        title: "Added to Favorites",
+        description: `${route} added to your favorite routes`,
+      });
+    }
+    setFavoriteRoutes(newFavorites);
+  };
+
+  const handleRefreshData = () => {
+    setBuses(generateRandomBuses());
+    setRefreshCount(prev => prev + 1);
+    toast({
+      title: "Data Refreshed",
+      description: "Bus tracking data has been updated",
+    });
+  };
 
   const filteredBuses = buses.filter(bus => 
     bus.id.includes(searchTerm.toLowerCase()) || 
@@ -94,12 +186,42 @@ const TrackBus = () => {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="max-w-6xl mx-auto">
-        {/* Header */}
+        {/* Header with Controls */}
         <div className="mb-8">
-          <h1 className="text-headline-lg mb-2">Track Your Bus</h1>
-          <p className="text-body-lg text-muted-foreground">
-            Real-time bus locations and accurate arrival times
-          </p>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-headline-lg mb-2">Track Your Bus</h1>
+              <p className="text-body-lg text-muted-foreground">
+                Real-time bus locations and accurate arrival times
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button 
+                onClick={handleRefreshData}
+                variant="outline" 
+                size="sm"
+                className="animate-fade-in hover-scale"
+              >
+                <Navigation className={`w-4 h-4 mr-2 ${refreshCount % 2 === 0 ? '' : 'animate-spin'}`} />
+                Refresh
+              </Button>
+              <Button 
+                onClick={() => setIsLiveMode(!isLiveMode)}
+                variant={isLiveMode ? "default" : "outline"}
+                size="sm"
+                className="animate-fade-in"
+              >
+                <Wifi className="w-4 h-4 mr-2" />
+                {isLiveMode ? 'Live' : 'Paused'}
+              </Button>
+            </div>
+          </div>
+          {isLiveMode && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground animate-fade-in">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              Live tracking active • Updates every 10 seconds
+            </div>
+          )}
         </div>
 
         {/* Search */}
@@ -199,20 +321,19 @@ const TrackBus = () => {
                 <CardTitle className="flex items-center gap-2">
                   <MapPin className="w-5 h-5" />
                   Live Bus Map
+                  <Badge variant="secondary" className="ml-auto">
+                    {buses.filter(bus => bus.status === 'live').length} Active
+                  </Badge>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="h-96 bg-muted rounded-lg flex items-center justify-center">
-                  <div className="text-center">
-                    <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="text-headline-sm mb-2">Interactive Map</h3>
-                    <p className="text-body-md text-muted-foreground max-w-md">
-                      Live bus tracking map will be integrated here. Click on any bus icon to see detailed information and ETA.
-                    </p>
-                    <Button className="mt-4" variant="outline">
-                      Enable Location Access
-                    </Button>
-                  </div>
+              <CardContent className="p-6">
+                <InteractiveMap buses={buses} />
+                <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+                  <span>Real-time GPS tracking • Click buses for details</span>
+                  <Button variant="ghost" size="sm">
+                    <Navigation className="w-4 h-4 mr-2" />
+                    Center on Location
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -220,22 +341,54 @@ const TrackBus = () => {
         </Tabs>
 
         {/* Quick Actions */}
-        <div className="mt-8 p-6 bg-accent/20 rounded-lg">
+        <div className="mt-8 p-6 bg-accent/20 rounded-lg animate-fade-in">
           <h3 className="text-headline-sm mb-4">Quick Actions</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Button variant="outline" className="justify-start gap-2">
+            <Button 
+              variant="outline" 
+              className="justify-start gap-2 hover-scale"
+              onClick={handleFindNearestStop}
+            >
               <Navigation className="w-4 h-4" />
               Find Nearest Stop
             </Button>
-            <Button variant="outline" className="justify-start gap-2">
-              <Clock className="w-4 h-4" />
-              Set ETA Alert
+            <Button 
+              variant={alertsEnabled ? "default" : "outline"}
+              className="justify-start gap-2 hover-scale"
+              onClick={handleSetETAAlert}
+            >
+              <Bell className={`w-4 h-4 ${alertsEnabled ? 'animate-pulse' : ''}`} />
+              {alertsEnabled ? 'Alerts On' : 'Set ETA Alert'}
             </Button>
-            <Button variant="outline" className="justify-start gap-2">
-              <MapPin className="w-4 h-4" />
+            <Button 
+              variant="outline" 
+              className="justify-start gap-2 hover-scale"
+              onClick={() => {
+                const randomRoute = busRoutes[Math.floor(Math.random() * busRoutes.length)];
+                handleToggleFavorite(randomRoute);
+              }}
+            >
+              <Heart className={`w-4 h-4 ${favoriteRoutes.size > 0 ? 'text-red-500' : ''}`} />
               Save Favorite Routes
             </Button>
           </div>
+          {favoriteRoutes.size > 0 && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <p className="text-sm text-muted-foreground mb-2">Favorite Routes:</p>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(favoriteRoutes).map(route => (
+                  <Badge 
+                    key={route} 
+                    variant="secondary" 
+                    className="cursor-pointer hover-scale"
+                    onClick={() => handleToggleFavorite(route)}
+                  >
+                    {route} ×
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
