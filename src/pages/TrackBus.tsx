@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,52 +6,69 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Search, MapPin, Clock, Navigation, Bus, Wifi, WifiOff, AlertCircle } from 'lucide-react';
 
-// Mock data for demonstration
-const mockBuses = [
-  {
-    id: '101',
-    route: 'City Center - Airport',
-    currentStop: 'Central Station',
-    nextStop: 'Mall Junction',
-    eta: 3,
-    status: 'live',
-    coordinates: { lat: 28.6139, lng: 77.2090 }
-  },
-  {
-    id: '205',
-    route: 'Railway Station - Hospital',
-    currentStop: 'Market Square',
-    nextStop: 'Hospital Gate',
-    eta: 8,
-    status: 'delayed',
-    coordinates: { lat: 28.6129, lng: 77.2295 }
-  },
-  {
-    id: '308',
-    route: 'University - Bus Stand',
-    currentStop: 'College Road',
-    nextStop: 'Main Bus Stand',
-    eta: 15,
-    status: 'live',
-    coordinates: { lat: 28.6169, lng: 77.2085 }
-  },
-  {
-    id: '142',
-    route: 'Industrial Area - City Center',
-    currentStop: 'Unknown',
-    nextStop: 'Industrial Hub',
-    eta: null,
-    status: 'offline',
-    coordinates: null
-  }
+// Dynamic data generation
+const busRoutes = [
+  'City Center - Airport', 'Railway Station - Hospital', 'University - Bus Stand',
+  'Industrial Area - City Center', 'Mall Junction - Hospital', 'College Road - Market',
+  'Bus Stand - Railway Station', 'Airport - University', 'Hospital - Industrial Area',
+  'Market Square - City Center', 'Central Station - Mall', 'Industrial Hub - Airport'
 ];
+
+const busStops = [
+  'Central Station', 'Mall Junction', 'Market Square', 'Hospital Gate', 'College Road',
+  'Main Bus Stand', 'Industrial Hub', 'Airport Terminal', 'University Gate', 'City Center',
+  'Railway Platform', 'Shopping Complex', 'Medical College', 'Tech Park', 'Bus Depot'
+];
+
+const generateRandomBuses = () => {
+  const busCount = Math.floor(Math.random() * 3) + 4; // 4-6 buses
+  const buses = [];
+  
+  for (let i = 0; i < busCount; i++) {
+    const busNumber = Math.floor(Math.random() * 900) + 100;
+    const route = busRoutes[Math.floor(Math.random() * busRoutes.length)];
+    const currentStop = busStops[Math.floor(Math.random() * busStops.length)];
+    const nextStop = busStops[Math.floor(Math.random() * busStops.length)];
+    const statusOptions = ['live', 'delayed', 'offline'];
+    const status = statusOptions[Math.floor(Math.random() * statusOptions.length)];
+    
+    let eta = null;
+    let coordinates = null;
+    
+    if (status !== 'offline') {
+      eta = Math.floor(Math.random() * 25) + 1; // 1-25 minutes
+      coordinates = {
+        lat: 28.6139 + (Math.random() - 0.5) * 0.01,
+        lng: 77.2090 + (Math.random() - 0.5) * 0.01
+      };
+    }
+    
+    buses.push({
+      id: busNumber.toString(),
+      route,
+      currentStop: status === 'offline' ? 'Unknown' : currentStop,
+      nextStop,
+      eta,
+      status,
+      coordinates
+    });
+  }
+  
+  return buses;
+};
 
 const TrackBus = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBus, setSelectedBus] = useState<string | null>(null);
   const [activeView, setActiveView] = useState('list');
+  const [buses, setBuses] = useState(generateRandomBuses());
 
-  const filteredBuses = mockBuses.filter(bus => 
+  // Generate new bus data on component mount and when user refreshes
+  useEffect(() => {
+    setBuses(generateRandomBuses());
+  }, []);
+
+  const filteredBuses = buses.filter(bus => 
     bus.id.includes(searchTerm.toLowerCase()) || 
     bus.route.toLowerCase().includes(searchTerm.toLowerCase()) ||
     bus.currentStop.toLowerCase().includes(searchTerm.toLowerCase())
