@@ -9,8 +9,8 @@
 @layer base {
   :root {
     /* NextStop Brand Colors - HSL Format */
-    --primary: 210 79% 46%;        /* #1976D2 - Trust Blue */
-    --primary-foreground: 0 0% 100%;
+    --primary: #7a2aac;      /* #1976D2 - Trust Blue */
+    --primary-foreground: 0% 0% 100%;
     --primary-light: 210 79% 60%;   /* Lighter blue for hover states */
     --primary-dark: 210 79% 35%;    /* Darker blue for active states */
     
@@ -130,7 +130,11 @@
 
   body {
     @apply bg-background text-foreground font-inter;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(135deg, white, #4facfe, #8e44ad);
+
   }
 
   /* Typography Scale */
@@ -204,10 +208,10 @@
     @apply backdrop-blur-sm bg-white/80 border border-white/20;
   }
   
-  .text-gradient-primary {
+  /* .text-gradient-primary {
     @apply bg-gradient-to-r from-primary to-primary-light bg-clip-text text-transparent;
   }
-  
+   */
   .shadow-card { box-shadow: var(--shadow-card); }
   .shadow-elevated { box-shadow: var(--shadow-elevated); }
   .shadow-floating { box-shadow: var(--shadow-floating); }
@@ -215,4 +219,14 @@
   .transition-fast { transition: var(--transition-fast); }
   .transition-normal { transition: var(--transition-normal); }
   .transition-slow { transition: var(--transition-slow); }
+}
+text-gradient-primary {
+    background-image: linear-gradient(to right, var(--tw-gradient-stops));
+    --tw-gradient-from: hsl(var(--primary)) var(--tw-gradient-from-position);
+    --tw-gradient-to: hsl(var(--primary) / 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    --tw-gradient-to: hsl(var(--primary-light)) var(--tw-gradient-to-position);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: #800080;
 }
